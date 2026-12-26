@@ -19,12 +19,16 @@ const allowedOrigins = new Set([
   process.env.CLIENT_URL || 'http://localhost:5173',
   ...(process.env.ALLOWED_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean),
 ])
+const vercelPreviewPattern =
+  /^https:\/\/prep-ai-frontend-[a-z0-9-]+-vrani8482-9833s-projects\.vercel\.app$/
 
 app.use(cors({
   origin: (origin, callback) => {
     if (
       !origin ||
-      allowedOrigins.has(origin)
+      allowedOrigins.has(origin) ||
+      origin === 'https://prep-ai-frontend-three.vercel.app' ||
+      vercelPreviewPattern.test(origin)
     ) {
       return callback(null, true)
     }

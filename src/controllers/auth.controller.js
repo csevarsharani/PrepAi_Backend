@@ -24,12 +24,14 @@ const parse = (schema, body) => {
 
 const cookieOptions = () => ({
   httpOnly: true,
-  secure: process.env.COOKIE_SECURE === 'true',
+  secure: process.env.COOKIE_SECURE === 'true' || process.env.NODE_ENV === 'production',
   sameSite: process.env.COOKIE_SAMESITE === 'strict'
     ? 'strict'
     : process.env.COOKIE_SAMESITE === 'none'
       ? 'none'
-      : 'lax',
+      : process.env.NODE_ENV === 'production'
+        ? 'none'
+        : 'lax',
   path: '/',
 })
 
