@@ -12,8 +12,26 @@ const app = express()
 app.set('trust proxy', 1);
 
 app.use(helmet())
+const allowedOrigins = [
+  'https://prep-ai-frontend-three.vercel.app',
+  'http://localhost:5173',
+]
+
+const vercelPreviewPattern =
+  /^https:\/\/prep-ai-frontend-[a-z0-9-]+-vrani8482-9833s-projects\.vercel\.app$/
+
 app.use(cors({
-  origin: process.env.CLIENT_URL || 'http://localhost:5173',
+  origin: (origin, callback) => {
+    if (
+      !origin ||
+      allowedOrigins.includes(origin) ||
+      vercelPreviewPattern.test(origin)
+    ) {
+      return callback(null, true)
+    }
+
+    return callback(new Error('Not allowed by CORS'))
+  },
   credentials: true,
 }))
 app.use(express.json({ limit: '1mb' }))
