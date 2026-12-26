@@ -2,10 +2,13 @@ import { Router } from 'express'
 import { rateLimit } from 'express-rate-limit'
 import {
   evaluateAnswer,
+  generateSpeech,
   generateQuestions,
   saveSession,
+  summarizeInterview,
 } from '../controllers/interview.controller.js'
 import { requireAuth } from '../middlewares/auth.middleware.js'
+import { requireCsrf } from '../middlewares/csrf.middleware.js'
 
 const router = Router()
 
@@ -17,8 +20,10 @@ const aiLimiter = rateLimit({
   message: { error: { message: 'Too many AI requests. Try again later.' } },
 })
 
-router.post('/questions', requireAuth, aiLimiter, generateQuestions)
-router.post('/evaluate', requireAuth, aiLimiter, evaluateAnswer)
-router.post('/sessions', requireAuth, saveSession)
+router.post('/questions', requireAuth, requireCsrf, aiLimiter, generateQuestions)
+router.post('/evaluate', requireAuth, requireCsrf, aiLimiter, evaluateAnswer)
+router.post('/sessions', requireAuth, requireCsrf, saveSession)
+router.post('/summary', requireAuth, requireCsrf, aiLimiter, summarizeInterview)
+router.post('/speech', requireAuth, requireCsrf, aiLimiter, generateSpeech)
 
 export default router

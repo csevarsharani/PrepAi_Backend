@@ -4,12 +4,11 @@ import { ApiError } from '../utils/ApiError.js'
 import { asyncHandler } from '../utils/asyncHandler.js'
 
 export const requireAuth = asyncHandler(async (req, _res, next) => {
-  const header = req.get('authorization')
-  if (!header?.startsWith('Bearer ')) {
+  const token = req.cookies?.auth
+  if (!token) {
     throw new ApiError(401, 'Authentication required')
   }
 
-  const token = header.slice(7)
   let payload
   try {
     payload = jwt.verify(token, process.env.JWT_SECRET)

@@ -22,13 +22,36 @@ const parse = (schema, body) => {
   return result.data
 }
 
-const authResponse = (user) => ({
-  token: generateToken(user._id),
-  user: {
-    name: user.name,
-    email: user.email,
-  },
+const cookieOptions = () => ({
+  httpOnly: true,
+  secure: process.env.COOKIE_SECURE === 'true',
+  sameSite: process.env.COOKIE_SAMESITE === 'strict'
+    ? 'strict'
+    : process.env.COOKIE_SAMESITE === 'none'
+      ? 'none'
+      : 'lax',
+  path: '/',
 })
+
+const authResponse = (res, user) => {
+  const csrfToken = crypto.randomBytes(32).toString('hex')
+  res.cookie('auth', generateToken(user._id), {
+    ...cookieOptions(),
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  })
+  res.cookie('csrf', csrfToken, {
+    ...cookieOptions(),
+    maxAge: 7 * 24 * 60 * 60 * 1000,
+  })
+
+  return {
+    csrfToken,
+    user: {
+      name: user.name,
+      email: user.email,
+    },
+  }
+}
 
 export const signup = asyncHandler(async (req, res) => {
   const { name, email, password } = parse(signupSchema, req.body)
@@ -39,7 +62,7 @@ export const signup = asyncHandler(async (req, res) => {
   }
 
   const user = await User.create({ name, email, password })
-  res.status(201).json(authResponse(user))
+  res.status(201).json(authResponse(res, user))
 })
 
 export const login = asyncHandler(async (req, res) => {
@@ -50,7 +73,7 @@ export const login = asyncHandler(async (req, res) => {
     throw new ApiError(401, 'Invalid email or password')
   }
 
-  res.json(authResponse(user))
+  res.json(authResponse(res, user))
 })
 
 export const demo = asyncHandler(async (_req, res) => {
@@ -64,5 +87,11 @@ export const demo = asyncHandler(async (_req, res) => {
     expiresAt,
   })
 
-  res.status(201).json(authResponse(user))
+  res.status(201).json(authResponse(res, user))
+})
+
+export const logout = asyncHandler(async (_req, res) => {
+  res.clearCookie('auth', cookieOptions())
+  res.clearCookie('csrf', cookieOptions())
+  res.json({ loggedOut: true })
 })

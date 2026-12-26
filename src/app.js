@@ -1,4 +1,6 @@
 import cors from 'cors'
+import cookieParser from 'cookie-parser'
+import mongoose from 'mongoose'
 import express from 'express'
 import helmet from 'helmet'
 import { notFound, errorHandler } from './middlewares/error.middleware.js'
@@ -6,26 +8,23 @@ import authRoutes from './routes/auth.routes.js'
 import resumeRoutes from './routes/resume.routes.js'
 import interviewRoutes from './routes/interview.routes.js'
 import dashboardRoutes from './routes/dashboard.routes.js'
+import { requestTimeout } from './middlewares/requestTimeout.middleware.js'
 
 const app = express()
 
 app.set('trust proxy', 1);
 
 app.use(helmet())
-const allowedOrigins = [
-  'https://prep-ai-frontend-three.vercel.app',
-  'http://localhost:5173',
-]
-
-const vercelPreviewPattern =
-  /^https:\/\/prep-ai-frontend-[a-z0-9-]+-vrani8482-9833s-projects\.vercel\.app$/
+const allowedOrigins = new Set([
+  process.env.CLIENT_URL || 'http://localhost:5173',
+  ...(process.env.ALLOWED_ORIGINS || '').split(',').map((origin) => origin.trim()).filter(Boolean),
+])
 
 app.use(cors({
   origin: (origin, callback) => {
     if (
       !origin ||
-      allowedOrigins.includes(origin) ||
-      vercelPreviewPattern.test(origin)
+      allowedOrigins.has(origin)
     ) {
       return callback(null, true)
     }
@@ -34,10 +33,16 @@ app.use(cors({
   },
   credentials: true,
 }))
+app.use(cookieParser())
 app.use(express.json({ limit: '1mb' }))
+app.use(requestTimeout)
 
 app.get('/api/health', (_req, res) => {
-  res.json({ status: 'ok' })
+  const databaseReady = mongoose.connection.readyState === 1
+  res.status(databaseReady ? 200 : 503).json({
+    status: databaseReady ? 'ok' : 'degraded',
+    database: databaseReady ? 'connected' : 'unavailable',
+  })
 })
 
 app.use('/api/auth', authRoutes)

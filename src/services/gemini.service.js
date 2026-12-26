@@ -43,8 +43,9 @@ export const evaluationJsonSchema = {
     score: { type: 'integer', minimum: 0, maximum: 10 },
     feedback: { type: 'string' },
     ideal: { type: 'string' },
+    followUp: { type: 'string' },
   },
-  required: ['score', 'feedback', 'ideal'],
+  required: ['score', 'feedback', 'ideal', 'followUp'],
   additionalProperties: false,
 }
 
@@ -52,6 +53,24 @@ export const evaluationSchema = z.object({
   score: z.number().int().min(0).max(10),
   feedback: z.string().trim().min(1).max(2000),
   ideal: z.string().trim().min(1).max(3000),
+  followUp: z.string().trim().min(1).max(500),
+})
+
+export const summaryJsonSchema = {
+  type: 'object',
+  properties: {
+    summary: { type: 'string' },
+    strengths: { type: 'array', items: { type: 'string' } },
+    improvements: { type: 'array', items: { type: 'string' } },
+  },
+  required: ['summary', 'strengths', 'improvements'],
+  additionalProperties: false,
+}
+
+export const summarySchema = z.object({
+  summary: z.string().trim().min(1).max(3000),
+  strengths: z.array(z.string().trim().min(1).max(300)).min(1).max(5),
+  improvements: z.array(z.string().trim().min(1).max(300)).min(1).max(5),
 })
 
 export async function generateJson(prompt, schema, jsonSchema) {

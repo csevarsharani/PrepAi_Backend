@@ -1,5 +1,6 @@
 import multer from 'multer'
 import { ApiError } from '../utils/ApiError.js'
+import { log } from '../utils/logger.js'
 
 export function notFound(req, _res, next) {
   next(new ApiError(404, `Route not found: ${req.method} ${req.originalUrl}`))
@@ -20,7 +21,7 @@ export function errorHandler(error, _req, res, _next) {
       : error.message
 
   if (status === 500) {
-    console.error('Unhandled server error', error.message)
+    log('error', 'Unhandled server error', { error: error.message })
   }
 
   res.status(status).json({
